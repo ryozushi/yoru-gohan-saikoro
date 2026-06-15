@@ -164,6 +164,46 @@ def health():
     )
 
 
+@app.route("/api/diag")
+def diag():
+    """どのモデルが実際に使えるか（無料枠が通るか）を1つずつ試す調査口。"""
+    if not GEMINI_API_KEY:
+        return jsonify({"error": "鍵が設定されていません。"}), 500
+    try:
+        resp = requests.get(f"{API_BASE}/models?key={GEMINI_API_KEY}", timeout=20)
+        resp.raise_for_status()
+        usable = [
+            m["name"].split("/")[-1]
+            for m in resp.json().get("models", [])
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+            and "flash" in m["name"]
+            and "vision" not in m["name"]
+        ]
+    except Exception as e:
+        return jsonify({"error": f"モデル一覧の取得に失敗: {e}"}), 502
+
+    results = []
+    for name in usable[:12]:
+        url = f"{API_BASE}/models/{name}:generateContent?key={GEMINI_API_KEY}"
+        payload = {"contents": [{"parts": [{"text": "hi"}]}]}
+        try:
+            r = requests.post(url, json=payload, timeout=30)
+            if r.status_code == 200:
+                results.append({"model": name, "ok": True})
+            else:
+                msg = ""
+                try:
+                    msg = r.json().get("error", {}).get("message", "")[:120]
+                except Exception:
+                    msg = r.text[:120]
+                results.append({"model": name, "ok": False, "status": r.status_code, "msg": msg})
+        except Exception as e:
+            results.append({"model": name, "ok": False, "msg": str(e)[:120]})
+
+    working = [x["model"] for x in results if x.get("ok")]
+    return jsonify({"working_models": working, "details": results})
+
+
 @app.route("/api/models")
 def models():
     """このキーで使えるモデル一覧（調査用のおまけ）。"""

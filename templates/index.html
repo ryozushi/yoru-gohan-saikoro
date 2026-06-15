@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#ff7043" />
+  <title>夜ごはんサイコロ 🍳🎲</title>
+  <style>
+    :root {
+      --bg: #fff7f2;
+      --card: #ffffff;
+      --accent: #ff7043;
+      --accent-dark: #e8552b;
+      --text: #3a2e2a;
+      --muted: #9b8b84;
+      --line: #f0e2da;
+      --shadow: 0 6px 20px rgba(255, 112, 67, 0.15);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px 16px 48px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.5rem; text-align: center; margin: 8px 0 4px; }
+    .lead { text-align: center; color: var(--muted); font-size: 0.9rem; margin: 0 0 24px; }
+    .section-label { font-weight: 700; margin: 24px 0 10px; font-size: 1.05rem; }
+    .section-label small { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 2px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .chip.selected {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+    #moodFree {
+      width: 100%;
+      margin-top: 10px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: var(--card);
+      color: var(--text);
+    }
+    #moodFree:focus { outline: none; border-color: var(--accent); }
+
+    .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .time-btn {
+      border: 2px solid var(--line);
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-weight: 700;
+    }
+    .time-btn .num { font-size: 1.3rem; display: block; }
+    .time-btn .unit { font-size: 0.7rem; color: var(--muted); }
+    .time-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    .time-btn.selected .unit { color: rgba(255,255,255,0.85); }
+
+    .go-btn {
+      width: 100%;
+      margin-top: 28px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 18px;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.1s, background 0.15s;
+    }
+    .go-btn:active { transform: scale(0.98); }
+    .go-btn:disabled { background: #ddd; box-shadow: none; cursor: default; }
+
+    .loading { text-align: center; padding: 32px 0; color: var(--muted); }
+    .dice-spin { font-size: 3rem; display: inline-block; animation: spin 0.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .results { margin-top: 28px; }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+      transition: all 0.25s;
+    }
+    .card .menu-name { font-size: 1.2rem; font-weight: 700; margin: 0 0 4px; }
+    .card .menu-time { display: inline-block; background: #fff0e9; color: var(--accent-dark); font-size: 0.78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; margin-bottom: 8px; }
+    .card .menu-desc { margin: 0 0 8px; }
+    .card .menu-tip { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    .card .menu-tip::before { content: "💡 "; }
+    .card.dimmed { opacity: 0.35; }
+    .card.chosen {
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+      transform: scale(1.02);
+    }
+    .card.chosen .menu-name::after { content: " 🎯"; }
+
+    .decide-btn {
+      width: 100%;
+      margin-top: 8px;
+      border: 2px solid var(--accent);
+      background: #fff;
+      color: var(--accent-dark);
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 15px;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+    .decide-btn:active { transform: scale(0.98); }
+
+    .error { background: #ffe9e3; color: #c0392b; padding: 14px 16px; border-radius: 14px; margin-top: 20px; }
+    .footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <h1>🍳 夜ごはんサイコロ 🎲</h1>
+  <p class="lead">気分と時間で、今夜のメニューをAIが提案するよ</p>
+
+  <div class="section-label">いまの気分は？ <small>（1つえらぶ／自由に書いてもOK）</small></div>
+  <div class="chips" id="moodChips">
+    <div class="chip" data-mood="がっつり食べたい">がっつり</div>
+    <div class="chip" data-mood="さっぱりしたものがいい">さっぱり</div>
+    <div class="chip" data-mood="あったまりたい">あったまる</div>
+    <div class="chip" data-mood="ヘルシーにしたい">ヘルシー</div>
+    <div class="chip" data-mood="ちょっとごほうび気分">ごほうび</div>
+    <div class="chip" data-mood="のんびり作りたい">のんびり</div>
+    <div class="chip" data-mood="子どもが喜ぶもの">子ども喜ぶ</div>
+    <div class="chip" data-mood="お酒に合うもの">お酒に合う</div>
+  </div>
+  <input type="text" id="moodFree" placeholder="例: 冷蔵庫に卵とキャベツがある…など自由に" />
+
+  <div class="section-label">かけられる時間は？</div>
+  <div class="time-grid" id="timeGrid">
+    <div class="time-btn" data-min="5"><span class="num">5</span><span class="unit">分</span></div>
+    <div class="time-btn selected" data-min="15"><span class="num">15</span><span class="unit">分</span></div>
+    <div class="time-btn" data-min="30"><span class="num">30</span><span class="unit">分</span></div>
+    <div class="time-btn" data-min="60"><span class="num">60</span><span class="unit">分</span></div>
+  </div>
+
+  <button class="go-btn" id="goBtn">メニューを考えて！ 🎲</button>
+
+  <div id="output"></div>
+
+  <div class="footer">HoppyOne の仲間 🌱 / Powered by Gemini</div>
+
+  <script>
+    let selectedMood = "";
+    let selectedMin = "15";
+
+    // 気分チップの選択
+    const moodChips = document.querySelectorAll("#moodChips .chip");
+    const moodFree = document.getElementById("moodFree");
+    moodChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const already = chip.classList.contains("selected");
+        moodChips.forEach((c) => c.classList.remove("selected"));
+        if (!already) {
+          chip.classList.add("selected");
+          selectedMood = chip.dataset.mood;
+          moodFree.value = "";
+        } else {
+          selectedMood = "";
+        }
+      });
+    });
+    // 自由入力したらチップ選択は外す
+    moodFree.addEventListener("input", () => {
+      moodChips.forEach((c) => c.classList.remove("selected"));
+      selectedMood = "";
+    });
+
+    // 時間ボタンの選択
+    const timeBtns = document.querySelectorAll("#timeGrid .time-btn");
+    timeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        timeBtns.forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedMin = btn.dataset.min;
+      });
+    });
+
+    const goBtn = document.getElementById("goBtn");
+    const output = document.getElementById("output");
+
+    goBtn.addEventListener("click", async () => {
+      const mood = moodFree.value.trim() || selectedMood || "とくにこだわらない";
+      goBtn.disabled = true;
+      output.innerHTML =
+        '<div class="loading"><div class="dice-spin">🎲</div><p>AIが考え中…</p></div>';
+
+      try {
+        const res = await fetch("/api/suggest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mood: mood, minutes: selectedMin }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "うまくいきませんでした");
+        renderMenus(data.menus);
+      } catch (e) {
+        output.innerHTML = '<div class="error">⚠️ ' + e.message + "</div>";
+      } finally {
+        goBtn.disabled = false;
+        goBtn.textContent = "もう一回ふる 🎲";
+      }
+    });
+
+    function renderMenus(menus) {
+      let html = '<div class="results">';
+      menus.forEach((m, i) => {
+        html +=
+          '<div class="card" data-i="' + i + '">' +
+          '<p class="menu-name">' + escapeHtml(m.name) + "</p>" +
+          (m.time ? '<span class="menu-time">⏱ ' + escapeHtml(m.time) + "</span>" : "") +
+          (m.desc ? '<p class="menu-desc">' + escapeHtml(m.desc) + "</p>" : "") +
+          (m.tip ? '<p class="menu-tip">' + escapeHtml(m.tip) + "</p>" : "") +
+          "</div>";
+      });
+      html += "</div>";
+      html += '<button class="decide-btn" id="decideBtn">迷ったら…1つに決めて！ 🎯</button>';
+      output.innerHTML = html;
+
+      document.getElementById("decideBtn").addEventListener("click", decideOne);
+    }
+
+    // 3つの中からサイコロで1つ選ぶ（クルクル演出つき）
+    function decideOne() {
+      const cards = document.querySelectorAll(".results .card");
+      if (cards.length === 0) return;
+      const decideBtn = document.getElementById("decideBtn");
+      decideBtn.disabled = true;
+
+      let ticks = 0;
+      const totalTicks = 12 + Math.floor(Math.random() * 6); // 12〜17回まわす
+      const timer = setInterval(() => {
+        cards.forEach((c) => { c.classList.remove("chosen"); c.classList.add("dimmed"); });
+        const cur = ticks % cards.length;
+        cards[cur].classList.remove("dimmed");
+        cards[cur].classList.add("chosen");
+        ticks++;
+        if (ticks >= totalTicks) {
+          clearInterval(timer);
+          // 最後に当たったカードを確定
+          const winner = (totalTicks - 1) % cards.length;
+          cards.forEach((c, i) => {
+            c.classList.toggle("chosen", i === winner);
+            c.classList.toggle("dimmed", i !== winner);
+          });
+          decideBtn.textContent = "もう一度きめる 🎯";
+          decideBtn.disabled = false;
+          cards[winner].scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 110);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+  </script>
+</body>
+</html>

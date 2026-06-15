@@ -35,27 +35,42 @@ def pick_model():
     if _picked_model["name"]:
         return _picked_model["name"]
 
-    # Geminiに「どのモデルが使える？」と聞いて、軽くて速いFlash系を選ぶ
+    # 無料枠で実際に使えることが多いモデルを、この優先順で選ぶ。
+    # （gemini-2.0系は無料枠0で弾かれることがあるため避ける）
+    PREFERRED = (
+        "gemini-flash-lite-latest",   # 軽い・速い・安い。今回の用途にベスト
+        "gemini-2.5-flash-lite",
+        "gemini-flash-latest",
+        "gemini-2.5-flash",
+    )
+
+    # Geminiに「どのモデルが使える？」と聞いて、上の優先順で選ぶ
     try:
         resp = requests.get(f"{API_BASE}/models?key={GEMINI_API_KEY}", timeout=20)
         resp.raise_for_status()
         models = resp.json().get("models", [])
-        usable = [
+        usable = {
             m["name"].split("/")[-1]
             for m in models
             if "generateContent" in m.get("supportedGenerationMethods", [])
-        ]
-        # 優先順位: lite(安い) → flash → なんでも
-        for keyword in ("flash-lite", "flash", ""):
-            for name in usable:
-                if keyword in name and "vision" not in name:
-                    _picked_model["name"] = name
-                    return name
+        }
+        # まず優先リストから、使えるものを選ぶ
+        for name in PREFERRED:
+            if name in usable:
+                _picked_model["name"] = name
+                return name
+        # 優先リストになければ、flash系で2.0以外・画像/音声系以外を選ぶ
+        for name in sorted(usable):
+            if "flash" in name and "2.0" not in name and not any(
+                ng in name for ng in ("vision", "image", "tts", "audio")
+            ):
+                _picked_model["name"] = name
+                return name
     except Exception as e:
         app.logger.warning("モデル自動選択に失敗: %s", e)
 
     # それでもダメなら無難な既定値
-    _picked_model["name"] = "gemini-2.5-flash"
+    _picked_model["name"] = "gemini-flash-lite-latest"
     return _picked_model["name"]
 
 
